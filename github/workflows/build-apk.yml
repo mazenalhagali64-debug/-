@@ -1,0 +1,39 @@
+name: Build APK
+
+# ارفع ملف .html أو .zip على الريبو (بالجذر أو داخل مجلد input) وبيتحول لـ APK لحاله.
+# الاسم = اسم الملف، أو اكتب الاسم داخل ملف app-name.txt بالجذر.
+# بعد البناء: الـ APK بيطلع في Releases والملف المرفوع بينحذف.
+
+on:
+  push:
+    paths:
+      - '*.html'
+      - '*.zip'
+      - 'input/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS_PASS: warsha-keystore-2026
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find latest uploaded file
+        id: f
+        run: |
+          shopt -s nullglob nocaseglob
+          best=""; bt=0
+          for f in *.html *.zip input/*.html input/*.zip; do
+            [ -f "$f" ] || continue
+            t=$(git log
